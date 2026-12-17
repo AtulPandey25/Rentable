@@ -1,0 +1,78 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Amounts are always integer paise (₹1,200.50 = 120050). Card/UPI details are never stored: Razorpay keeps them.
+// Hand-written CHECKs live in the init_payments migration (amount > 0, 0 <= refundedAmount <= amount, refund amount > 0).
+
+enum PaymentStatus {
+  CREATED            // Razorpay order made, no money yet (customer may still be paying or retrying)
+  CAPTURED           // money received
+  REFUNDED           // all of it returned
+  PARTIALLY_REFUNDED // part returned (the 90% customer-cancel case)
+}
+
+enum RefundReason {
+  CUSTOMER_CANCEL // 90%
+  AGENCY_CANCEL   // 100%
+  LATE_PAYMENT    // 100% (paid after the hold expired)
+}
+
+enum RefundStatus {
+  PENDING   // asked Razorpay, waiting
+  PROCESSED // money sent back
+  FAILED    // Razorpay refused (needs a human)
+}
+
+model Payment {
+  id         String @id @default(uuid()) @db.Uuid
+  bookingId  String @unique @db.Uuid
+  customerId String @db.Uuid
+  amount     Int 
+  currency   String @default("INR")
+
+  status            PaymentStatus @default(CREATED)
+  razorpayOrderId   String        @unique
+  razorpayPaymentId String?       @unique 
+  method            String? // "upi", "card"… (display only)
+
+  capturedAt         DateTime? @db.Timestamptz(3)
+  bookingConfirmedAt DateTime? @db.Timestamptz(3)
+  refundedAmount     Int       @default(0)
+
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  refund Refund?
+
+  @@index([customerId, createdAt])
+  @@index([status, createdAt])
+}
+
+model Refund {
+  id               String       @id @default(uuid()) @db.Uuid
+  paymentId        String       @unique @db.Uuid 
+  payment          Payment      @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  amount           Int
+  reason           RefundReason
+  status           RefundStatus @default(PENDING)
+  razorpayRefundId String?      @unique
+  requestedBy      String?      @db.Uuid 
+  createdAt        DateTime     @default(now()) @db.Timestamptz(3)
+  processedAt      DateTime?    @db.Timestamptz(3)
+
+  @@index([status, createdAt])
+}
+
+
+model WebhookEvent {
+  id          String    @id
+  type        String
+  receivedAt  DateTime  @default(now()) @db.Timestamptz(3)
+  processedAt DateTime? @db.Timestamptz(3)
+}
