@@ -1,0 +1,77 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum BookingStatus {
+  PENDING_PAYMENT
+  BOOKED
+  OUT_FOR_DELIVERY
+  DELIVERED
+  RETURN_REQUESTED
+  OUT_FOR_COLLECTION
+  RETURNED
+  CANCELLED
+  EXPIRED
+}
+
+enum Fulfilment {
+  PICKUP   
+  DELIVERY 
+}
+
+model Booking {
+  id         String @id @default(uuid()) @db.Uuid
+  customerId String @db.Uuid
+  agencyId   String @db.Uuid
+  vehicleId  String @db.Uuid
+  agencyName          String
+  vehicleType         String
+  vehicleBrand        String
+  vehicleModel        String
+  vehicleRegistration String
+  startAt     DateTime @db.Timestamptz(3)
+  endAt       DateTime @db.Timestamptz(3)
+  billedHours Int
+  priceBreakdown Json
+  subtotal       Int
+  deliveryFee    Int @default(0)
+  totalAmount    Int
+  fulfilment Fulfilment
+  deliveryAddress   String?
+  deliveryLatitude  Float?
+  deliveryLongitude Float?
+  deliveryNote      String?
+  contactPhone      String? 
+  deliveryAgentId   String? @db.Uuid
+  collectionAgentId String? @db.Uuid
+  status        BookingStatus @default(PENDING_PAYMENT)
+  holdExpiresAt DateTime?     @db.Timestamptz(3)
+  holdExtendedAt DateTime? @db.Timestamptz(3)
+  paymentId      String?   @unique @db.Uuid
+  bookedAt           DateTime? @db.Timestamptz(3)
+  outForDeliveryAt   DateTime? @db.Timestamptz(3)
+  deliveredAt        DateTime? @db.Timestamptz(3)
+  deliveredBy        String?   @db.Uuid
+  returnRequestedAt  DateTime? @db.Timestamptz(3)
+  outForCollectionAt DateTime? @db.Timestamptz(3)
+  returnedAt         DateTime? @db.Timestamptz(3)
+  returnedBy         String?   @db.Uuid
+  cancelledAt        DateTime? @db.Timestamptz(3)
+  cancelledBy        String?   @db.Uuid
+  cancelReason       String?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([customerId, startAt])       
+  @@index([agencyId, startAt])         
+  @@index([vehicleId, startAt])        
+  @@index([status, holdExpiresAt])
+  @@index([status, endAt])
+  @@index([deliveryAgentId, startAt])   
+  @@index([collectionAgentId, endAt])  
+}
