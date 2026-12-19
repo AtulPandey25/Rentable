@@ -2,6 +2,8 @@ import cookieParser from "cookie-parser";
 import cors from "cors";
 import express from "express";
 import connectDB from "./services/connection.js";
+import paymentRouter from "./route/payment.route.js";
+
 
 const app = express();
 const clientOrigin = process.env.CLIENT_ORIGIN;
@@ -18,6 +20,9 @@ app.use(
 
 app.use(express.json());
 app.use(cookieParser());
+
+
+app.use("/payments",paymentRouter);
 
 app.get("/health", (req, res) => {
     return res.status(200).json({ status: "ok", service: "payment" });
