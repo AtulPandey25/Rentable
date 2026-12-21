@@ -197,3 +197,14 @@ export const adminVehicleDetail = {
         { id: "r3", reason: "Photo shows a different model", createdAt: "2026-12-15T17:40:00.000Z" },
     ],
 };
+
+// GET /auth/me
+export const currentUser = {
+    userId: "5b7d2c90-0000-4000-8000-000000000001",
+    name: "Neha Kulkarni",
+    role: "customer",
+    email: "neha.kulkarni@example.com",
+    phone: "+919876543210",
+    mustChangePassword: false,
+    createdAt: "2026-08-14T10:12:00.000Z",
+};

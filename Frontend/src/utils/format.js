@@ -11,6 +11,10 @@ export const rupees = (paise, { decimals = false } = {}) =>
 export const formatDate = (iso) =>
     new Intl.DateTimeFormat("en-IN", { timeZone: IST, weekday: "short", day: "numeric", month: "short" }).format(new Date(iso));
 
+// "August 2026", for "member since" style dates
+export const formatMonthYear = (iso) =>
+    new Intl.DateTimeFormat("en-IN", { timeZone: IST, month: "long", year: "numeric" }).format(new Date(iso));
+
 export const formatTime = (iso) =>
     new Intl.DateTimeFormat("en-IN", { timeZone: IST, hour: "numeric", minute: "2-digit" }).format(new Date(iso));
 

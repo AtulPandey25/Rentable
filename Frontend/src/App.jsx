@@ -10,10 +10,13 @@ import NotFound from "./pages/NotFound.jsx";
 import Login from "./pages/auth/Login.jsx";
 import Signup from "./pages/auth/Signup.jsx";
 import ChangePassword from "./pages/auth/ChangePassword.jsx";
+import ForgotPassword from "./pages/auth/ForgotPassword.jsx";
+import ResetPassword from "./pages/auth/ResetPassword.jsx";
 
 import Checkout from "./pages/customer/Checkout.jsx";
 import PaymentStatus from "./pages/customer/PaymentStatus.jsx";
 import MyBookings from "./pages/customer/MyBookings.jsx";
+import Account from "./pages/customer/Account.jsx";
 import BookingDetail from "./pages/customer/BookingDetail.jsx";
 
 import Dashboard from "./pages/agency/Dashboard.jsx";
@@ -37,6 +40,8 @@ export default function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<Signup />} />
             <Route path="/account/password" element={<ChangePassword />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
 
             {/* Public site and customer pages */}
             <Route element={<PublicLayout />}>
@@ -47,6 +52,7 @@ export default function App() {
                 <Route path="payment/:bookingId" element={<PaymentStatus />} />
                 <Route path="bookings" element={<MyBookings />} />
                 <Route path="bookings/:id" element={<BookingDetail />} />
+                <Route path="account" element={<Account />} />
                 <Route path="*" element={<NotFound />} />
             </Route>
 

@@ -24,6 +24,7 @@ export default function Login() {
                 <Field label="Password" htmlFor="password">
                     <Input id="password" name="password" type="password" autoComplete="current-password" icon={Lock} />
                 </Field>
+                <Link to="/forgot-password" className="-mt-2 self-end text-[15px] font-semibold text-asphalt underline underline-offset-4">Forgot password?</Link>
                 <Button type="submit" variant="dark" size="lg" full>Log in</Button>
             </form>
         </AuthShell>

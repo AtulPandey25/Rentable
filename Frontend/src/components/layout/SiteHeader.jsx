@@ -27,7 +27,7 @@ export default function SiteHeader({ user = null }) {
 
                 <div className="hidden items-center gap-2 md:flex">
                     {user ? (
-                        <Button variant="outline" size="sm" to="/account/password" icon={UserRound}>{user.name}</Button>
+                        <Button variant="outline" size="sm" to="/account" icon={UserRound}>{user.name}</Button>
                     ) : (
                         <>
                             <Button variant="ghost" size="sm" to="/login">Log in</Button>
@@ -48,8 +48,14 @@ export default function SiteHeader({ user = null }) {
                             ))}
                         </nav>
                         <div className="mt-3 flex flex-col gap-2 border-t-2 border-kerb pt-3">
-                            <Button variant="outline" size="sm" to="/login" full>Log in</Button>
-                            <Button variant="dark" size="sm" to="/signup" full>Sign up</Button>
+                            {user ? (
+                                <Button variant="outline" size="sm" to="/account" icon={UserRound} full>Your account</Button>
+                            ) : (
+                                <>
+                                    <Button variant="outline" size="sm" to="/login" full>Log in</Button>
+                                    <Button variant="dark" size="sm" to="/signup" full>Sign up</Button>
+                                </>
+                            )}
                         </div>
                     </div>
                 </details>
