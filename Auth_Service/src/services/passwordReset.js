@@ -48,5 +48,6 @@ export const sendResetLink = async (user, token) => {
     if (process.env.NODE_ENV !== "production") {
         console.log(`[dev] password reset link for ${user.email}: ${link}`);
     }
-    // TODO: publish a "password.reset_requested" event for Notification_Service to email the link
+    // TODO: email the link through a direct internal call to Notification_Service (or nodemailer here).
+    // Never send it as a Kafka event: the token is a key to the account and Kafka keeps messages for days.
 };

@@ -136,6 +136,9 @@ Test card: `4111 1111 1111 1111`. Test UPI: `success@razorpay`.
 | POST | `/auth/logout` | Public |
 | GET | `/auth/me` | Logged in |
 | POST | `/auth/change-password` | Logged in |
+| PATCH | `/auth/me` | Logged in: update name and mobile number |
+| POST | `/auth/forgot-password` | Public: sends a reset link (same reply whether the email exists or not) |
+| POST | `/auth/reset-password` | Public: one-time token from the link + new password |
 | POST | `/auth/admin/agents` | Admin |
 </details>
 
