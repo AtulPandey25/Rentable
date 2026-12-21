@@ -4,7 +4,7 @@ import { razorpay } from "../services/razorpay.js";
 import { finishCapturedPayment, sendRefund, handlePaymentCaptured } from "../services/paymentFlow.service.js";
 
 const EVERY_HOUR = "0 * * * *";
-const GRACE_MS = 10 * 60 * 1000;            // let webhooks do their job first
+const GRACE_MS = 10 * 60 * 1000;            
 const LOOKBACK_MS = 24 * 60 * 60 * 1000;    // ignore orders older than a day
 const BATCH = 50;
 let isRunning = false;
