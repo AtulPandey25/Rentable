@@ -178,3 +178,22 @@ export const adminVehicles = vehicles.map((v, i) => ({
     status: ["ACTIVE", "ACTIVE", "ACTIVE", "BLOCKED", "ACTIVE", "INACTIVE"][i],
     reports: [0, 0, 1, 3, 0, 0][i],
 }));
+
+// GET /admin/vehicles/:id
+export const adminVehicleDetail = {
+    ...adminVehicles[3],
+    createdAt: "2026-10-04T09:30:00.000Z",
+    updatedAt: "2026-12-20T15:10:00.000Z",
+    agency: { id: "a1", name: "Deccan Self Drive", area: "Kothrud, Pune", contactPhone: "+91 98220 41870", status: "ACTIVE" },
+    images: [
+        { id: "img1", url: null, isCover: true },
+        { id: "img2", url: null, isCover: false },
+        { id: "img3", url: null, isCover: false },
+        { id: "img4", url: null, isCover: false },
+    ],
+    reportList: [
+        { id: "r1", reason: "Photos don't match the vehicle delivered", createdAt: "2026-12-19T11:20:00.000Z" },
+        { id: "r2", reason: "Registration number on the plate is different", createdAt: "2026-12-18T08:05:00.000Z" },
+        { id: "r3", reason: "Photo shows a different model", createdAt: "2026-12-15T17:40:00.000Z" },
+    ],
+};

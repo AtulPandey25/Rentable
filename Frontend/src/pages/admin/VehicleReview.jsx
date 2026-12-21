@@ -42,7 +42,7 @@ export default function VehicleReview() {
                             <p className="text-sm text-muted">{v.agency.name}, {rupees(v.dailyRate)} a day</p>
                         </div>
                         <div className="flex gap-2 sm:justify-end">
-                            <Button variant="ghost" size="sm" to={`/vehicles/${v.id}`}>View listing</Button>
+                            <Button variant="ghost" size="sm" to={`/admin/vehicles/${v.id}`}>Review</Button>
                             {v.status === "BLOCKED"
                                 ? <Button variant="outline" size="sm">Unblock</Button>
                                 : <Button variant="danger" size="sm">Block</Button>}

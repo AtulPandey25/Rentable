@@ -27,6 +27,7 @@ import AgencyForm from "./pages/admin/AgencyForm.jsx";
 import AdminAgencyDetail from "./pages/admin/AdminAgencyDetail.jsx";
 import CreateAgent from "./pages/admin/CreateAgent.jsx";
 import VehicleReview from "./pages/admin/VehicleReview.jsx";
+import AdminVehicleDetail from "./pages/admin/AdminVehicleDetail.jsx";
 
 // Route map. Add your auth guards (customer / agent / admin) around the groups below.
 export default function App() {
@@ -66,6 +67,7 @@ export default function App() {
                 <Route path="agencies/:id" element={<AdminAgencyDetail />} />
                 <Route path="agents/new" element={<CreateAgent />} />
                 <Route path="vehicles" element={<VehicleReview />} />
+                <Route path="vehicles/:id" element={<AdminVehicleDetail />} />
             </Route>
         </Routes>
     );
