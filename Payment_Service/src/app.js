@@ -3,6 +3,7 @@ import cors from "cors";
 import express from "express";
 import connectDB from "./services/connection.js";
 import paymentRouter from "./route/payment.route.js";
+import { razorpayWebhook } from "./controller/webhook.controller.js";
 
 
 const app = express();
@@ -15,8 +16,9 @@ app.use(
     }),
 );
 
-// The Razorpay webhook route must be registered HERE, before express.json(), with express.raw():
-// its signature is checked against the exact raw bytes, which express.json() throws away.
+// Must stay BEFORE express.json(): the Razorpay signature is checked on the exact raw bytes,
+// which express.json() throws away. No authCheck: the signature is the authentication.
+app.post("/payments/webhook", express.raw({ type: "application/json" }), razorpayWebhook);
 
 app.use(express.json());
 app.use(cookieParser());
