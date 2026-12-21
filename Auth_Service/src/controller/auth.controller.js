@@ -2,6 +2,7 @@ import { randomBytes,randomUUID } from "node:crypto";
 import { createToken,createRefreshToken,hashRefreshToken } from "../services/authservice.js";
 import { hashPassword, compareHash } from "../services/bcrypt.js";
 import { prisma } from "../db/prisma.js";
+import { createResetToken, consumeResetToken, sendResetLink } from "../services/passwordReset.js";
 
 const DUMMY_HASH = await hashPassword("timing-equalizer-not-a-real-password");
 
@@ -176,7 +177,9 @@ export const getMe=async (req,res)=>{
                 name: data.name,
                 role: data.role.toLowerCase(),
                 email: data.email,
+                phone: data.phone,
                 mustChangePassword: data.mustChangePassword,
+                createdAt: data.createdAt,
             }
         })
     }catch(error){
@@ -184,6 +187,64 @@ export const getMe=async (req,res)=>{
         return res.status(500).json({msg:"Internal Server Error"})
     }
 }
+
+// Indian mobile: 10 digits starting 6-9, with an optional +91 / 91 / 0 in front.
+// Stored as "+91XXXXXXXXXX" so every service sees one format.
+const normalizePhone = (phone) => {
+    if (typeof phone !== "string") return null;
+    const digits = phone.replace(/[\s-]/g, "").replace(/^(\+91|91|0)(?=\d{10}$)/, "");
+    return /^[6-9]\d{9}$/.test(digits) ? `+91${digits}` : null;
+};
+
+export const updateMe = async (req, res) => {
+    try {
+        const { name, phone } = req.body ?? {};
+        const data = {};
+
+        if (name !== undefined) {
+            if (!isValidName(name)) return res.status(400).json({ msg: "Name is required (max 100 characters)" });
+            data.name = name.trim();
+        }
+
+        if (phone !== undefined) {
+            if (phone === null || phone === "") {
+                data.phone = null; // lets the user clear it
+            } else {
+                const normalPhone = normalizePhone(phone);
+                if (!normalPhone) return res.status(400).json({ msg: "Enter a valid 10 digit mobile number" });
+                data.phone = normalPhone;
+            }
+        }
+
+        if (Object.keys(data).length === 0) {
+            return res.status(400).json({ msg: "Nothing to update" });
+        }
+
+        // only an active user can change their profile
+        const result = await prisma.user.updateMany({
+            where: { id: req.user, isActive: true },
+            data,
+        });
+        if (result.count !== 1) return res.status(401).json({ msg: "Unauthorize" });
+
+        const user = await prisma.user.findUnique({ where: { id: req.user } });
+        return res.status(200).json({
+            msg: "Profile updated",
+            user: {
+                userId: user.id,
+                name: user.name,
+                role: user.role.toLowerCase(),
+                email: user.email,
+                phone: user.phone,
+                mustChangePassword: user.mustChangePassword,
+                createdAt: user.createdAt,
+            },
+        });
+    } catch (error) {
+        console.error("Profile update failed:", error);
+        return res.status(500).json({ msg: "Internal Server Error" });
+    }
+};
 
 export const createAgent = async (req, res) => {
     try {
@@ -371,6 +432,64 @@ export const refresh = async (req, res) => {
         return res.status(200).json({ msg: "Token refreshed" });
     } catch (error) {
         console.error("Token refresh failed:", error);
+        return res.status(500).json({ msg: "Internal Server Error" });
+    }
+};
+
+const FORGOT_PASSWORD_REPLY = { msg: "If an account exists for this email, we've sent a reset link. It works for 30 minutes." };
+
+export const forgotPassword = async (req, res) => {
+    const normalEmail = normalizeEmail(req.body?.email);
+    if (!isValidEmail(normalEmail)) return res.status(400).json({ msg: "A valid email is required" });
+
+    // Reply first, same message every time. Whether the email exists or not, the
+    // response looks and takes the same, so nobody can use this to find accounts.
+    res.status(200).json(FORGOT_PASSWORD_REPLY);
+
+    try {
+        const user = await prisma.user.findUnique({ where: { email: normalEmail } });
+        if (!user || !user.isActive) return;
+
+        const token = await createResetToken(user.id);
+        await sendResetLink(user, token);
+    } catch (error) {
+        console.error("Forgot password failed:", error);
+    }
+};
+
+export const resetPassword = async (req, res) => {
+    try {
+        const { token, newPassword } = req.body ?? {};
+        const pwError = passwordError(newPassword);
+        if (pwError) return res.status(400).json({ msg: pwError });
+
+        const userId = await consumeResetToken(token);
+        if (!userId) return res.status(400).json({ msg: "This reset link is invalid or has expired. Ask for a new one." });
+
+        const passwordHash = await hashPassword(newPassword);
+        const now = new Date();
+
+        const updated = await prisma.$transaction(async (tx) => {
+            const result = await tx.user.updateMany({
+                where: { id: userId, isActive: true },
+                data: { passwordHash, mustChangePassword: false },
+            });
+            if (result.count !== 1) return false;
+
+            // log out every device, the old password might be how someone got in
+            await tx.refreshToken.updateMany({
+                where: { userId, revokedAt: null },
+                data: { revokedAt: now },
+            });
+            return true;
+        });
+
+        if (!updated) return res.status(400).json({ msg: "This reset link is invalid or has expired. Ask for a new one." });
+
+        clearAuthCookies(res);
+        return res.status(200).json({ msg: "Password reset. Log in with your new password." });
+    } catch (error) {
+        console.error("Password reset failed:", error);
         return res.status(500).json({ msg: "Internal Server Error" });
     }
 };

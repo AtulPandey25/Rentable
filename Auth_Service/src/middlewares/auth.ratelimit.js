@@ -60,3 +60,33 @@ export const createAgentLimiter = rateLimit({
     store: createRedisStore("agent"),
     message: { msg: "Too many agent creation requests. Try again later" },
 });
+export const forgotPasswordLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000,
+    limit: 5,
+    standardHeaders: true,
+    legacyHeaders: false,
+    passOnStoreError: true,
+    store: createRedisStore("forgot"),
+    message: { msg: "Too many reset requests. Try again later" },
+});
+
+export const resetPasswordLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 10,
+    standardHeaders: true,
+    legacyHeaders: false,
+    passOnStoreError: true,
+    store: createRedisStore("reset"),
+    message: { msg: "Too many reset attempts. Try again later" },
+});
+
+export const updateProfileLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 20,
+    keyGenerator: (req) => `user:${req.user}`,
+    standardHeaders: true,
+    legacyHeaders: false,
+    passOnStoreError: true,
+    store: createRedisStore("profile"),
+    message: { msg: "Too many profile updates. Try again later" },
+});
