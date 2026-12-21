@@ -1,6 +1,7 @@
 import { prisma } from "../db/prisma.js";
 import { isValidUuid } from "../utils/validators.js";
 import { BLOCKING_STATUSES } from "./booking.controller.js";
+import { requestRefundSafely } from "../services/refund.service.js";
 
 const ALL_STATUSES = [...BLOCKING_STATUSES, "RETURNED", "CANCELLED", "EXPIRED"];
 const PAID_STATUSES = ["BOOKED", "OUT_FOR_DELIVERY", "DELIVERED", "RETURN_REQUESTED", "OUT_FOR_COLLECTION", "RETURNED"];
@@ -141,9 +142,26 @@ export const cancelMyBooking = async (req, res) => {
                 cancelledAt: now,
                 cancelledBy: req.user,
                 cancelReason: reason?.trim() || null,
-            },
+            }
         });
         if (count === 1) return res.status(200).json({ msg: "Booking cancelled", booking: { id, status: "CANCELLED" } });
+         const paid = await prisma.booking.updateMany({
+            where: { id, customerId: req.user, status: "BOOKED" },
+            data: {
+                status: "CANCELLED",
+                cancelledAt: now,
+                cancelledBy: req.user,
+                cancelReason: reason?.trim() || null,
+            },
+        });
+        if (paid.count === 1) {
+        const refund = await requestRefundSafely({ id, customerId: req.user, cancelledBy: req.user });
+            return res.status(200).json({
+                msg: "Booking cancelled. 90% of the amount will be refunded to your original payment method.",
+                booking: { id, status: "CANCELLED" },
+                refund: refund ? { amount: refund.amount, status: refund.status } : null,
+            });
+        }
 
         const b = await prisma.booking.findFirst({
             where: { id, customerId: req.user },
@@ -152,7 +170,7 @@ export const cancelMyBooking = async (req, res) => {
         if (!b) return res.status(404).json({ msg: "Booking not found" });
         if (b.status === "EXPIRED" || isHoldExpired(b, now)) return res.status(409).json({ msg: "This booking has already expired" });
         if (b.status === "CANCELLED") return res.status(409).json({ msg: "This booking is already cancelled" });
-        if (PAID_STATUSES.includes(b.status)) return res.status(409).json({ msg: "Paid bookings can't be cancelled yet" });
+        if (PAID_STATUSES.includes(b.status)) return res.status(409).json({ msg: "This booking can no longer be cancelled: the vehicle is already on its way or with you" });
         return res.status(409).json({ msg: `A ${b.status} booking can't be cancelled` });
     } catch (error) {
         console.error("Cancel Booking Error :", error);
