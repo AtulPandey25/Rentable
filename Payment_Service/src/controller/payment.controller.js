@@ -71,3 +71,31 @@ export const createOrder=async(req,res)=>{
         return res.status(500).json({ msg: "Internal Server Error" });
     }
 }
+
+export const getPaymentStatus = async (req, res) => {
+    try {
+        const { bookingId } = req.params;
+        if (!isValidUuid(bookingId)) return res.status(400).json({ msg: "Invalid booking id" });
+
+        const p = await prisma.payment.findUnique({ where: { bookingId }, include: { refund: true } });
+        if (!p || p.customerId !== req.user) return res.status(404).json({ msg: "Payment not found" });
+
+        return res.status(200).json({
+            payment: {
+                bookingId,
+                status: p.status,
+                amount: p.amount,
+                currency: p.currency,
+                method: p.method,
+                paidAt: p.capturedAt,
+                bookingConfirmed: Boolean(p.bookingConfirmedAt),
+                refund: p.refund
+                    ? { amount: p.refund.amount, reason: p.refund.reason, status: p.refund.status, processedAt: p.refund.processedAt }
+                    : null,
+            },
+        });
+    } catch (error) {
+        console.error("Get Payment Status Error :", error);
+        return res.status(500).json({ msg: "Internal Server Error" });
+    }
+};
