@@ -1,0 +1,130 @@
+@import "tailwindcss";
+
+/* ===== Design tokens =====
+   Plate yellow comes from India's commercial (self-drive rental) number plates. */
+@theme {
+    --color-plate: #ffc700;
+    --color-plate-deep: #e6b000;
+    --color-plate-soft: #fff6cc;
+    --color-paper: #ffffff;
+    --color-asphalt: #23211c;
+    --color-asphalt-soft: #4a463d;
+    --color-muted: #6f6a5d;
+    --color-kerb: #e6e2d3;
+    --color-kerb-soft: #f4f2ea;
+    --color-go: #1f8a4c;
+    --color-go-soft: #e3f3e9;
+    --color-stop: #c8372d;
+    --color-stop-soft: #fbe7e5;
+    --color-info: #2d5bd7;
+    --color-info-soft: #e6ecfb;
+
+    --font-sans: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+
+    --radius-plate: 6px;
+    --radius-field: 10px;
+    --radius-panel: 16px;
+}
+
+@layer base {
+    html {
+        font-family: var(--font-sans);
+        font-variation-settings: "opsz" 14;
+        color: var(--color-asphalt);
+        background: var(--color-paper);
+        -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+        min-height: 100dvh;
+    }
+
+    h1,
+    h2,
+    h3 {
+        font-variation-settings: "opsz" 96;
+        letter-spacing: -0.02em;
+        line-height: 1.05;
+        text-wrap: balance;
+    }
+
+    p {
+        text-wrap: pretty;
+    }
+
+    :focus-visible {
+        outline: 3px solid var(--color-asphalt);
+        outline-offset: 2px;
+        border-radius: 4px;
+    }
+
+    ::selection {
+        background: var(--color-plate);
+        color: var(--color-asphalt);
+    }
+}
+
+@layer components {
+    /* Display headline: wide and heavy, like road signage */
+    .type-display {
+        font-weight: 800;
+        font-stretch: 100%;
+        font-variation-settings: "opsz" 96;
+        letter-spacing: -0.035em;
+        line-height: 0.95;
+    }
+
+    /* Condensed caps used only on number plates */
+    .type-plate {
+        font-weight: 700;
+        font-stretch: 75%;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .tabular {
+        font-variant-numeric: tabular-nums;
+    }
+
+    .select-chevron {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2323211C' stroke-width='2' fill='none'/%3E%3C/svg%3E");
+        background-size: 12px 8px;
+        background-position: right 14px center;
+        background-repeat: no-repeat;
+    }
+
+    /* Dashed road marking used as a divider */
+    .road-line {
+        background-image: linear-gradient(90deg, var(--color-asphalt) 0 24px, transparent 24px 40px);
+        background-size: 40px 3px;
+        background-repeat: repeat-x;
+        height: 3px;
+    }
+
+    .road-line-plate {
+        background-image: linear-gradient(90deg, var(--color-plate) 0 24px, transparent 24px 40px);
+    }
+}
+
+/* The one orchestrated motion: plates slide into the rack on first load */
+@keyframes plate-in {
+    from {
+        opacity: 0;
+        transform: translateX(28px) rotate(-1.5deg);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+.plate-in {
+    animation: plate-in 520ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .plate-in {
+        animation: none;
+    }
+}
