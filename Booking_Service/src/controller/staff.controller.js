@@ -1,5 +1,6 @@
 import { prisma } from "../db/prisma.js";
 import { isValidUuid } from "../utils/validators.js";
+import { requestRefundSafely } from "../services/refund.service.js";
 
 // Every query here is scoped by agencyId: req.agencyId (set by requireAgentAgency),
 // so staff only ever see and change their own agency's bookings.
@@ -213,6 +214,15 @@ const TRANSITIONS = {
         allowed: () => [{ status: { in: ["BOOKED", "OUT_FOR_DELIVERY"] } }],
         data: (staffId, now, reason) => ({ cancelledAt: now, cancelledBy: staffId, cancelReason: reason }),
         hint: "Staff can cancel only before the vehicle is delivered.",
+        // Every staff-cancellable booking is paid, and cancelledBy is not the customer → full refund
+        after: async (id) => {
+            const b = await prisma.booking.findUnique({
+                where: { id },
+                select: { id: true, customerId: true, cancelledBy: true },
+            });
+            const refund = await requestRefundSafely(b);
+            return { refund: refund ? { amount: refund.amount, status: refund.status } : null };
+        },
     },
 };
 
@@ -238,7 +248,10 @@ const applyTransition = (action) => async (req, res) => {
             where: { id, agencyId: req.agencyId, OR: t.allowed(now) },
             data: { status: t.to, ...t.data(req.user, now, reason) },
         });
-        if (count === 1) return res.status(200).json({ msg: "Booking updated", booking: { id, status: t.to } });
+        if (count === 1) {
+            const extra = t.after ? await t.after(id) : {};
+            return res.status(200).json({ msg: "Booking updated", booking: { id, status: t.to }, ...extra });
+        }
 
         // Nothing changed: read only to choose the message
         const b = await prisma.booking.findFirst({
