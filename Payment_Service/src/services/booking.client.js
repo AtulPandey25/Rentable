@@ -1,9 +1,9 @@
 const BOOKING_TIMEOUT_MS=3000;
 
 export class BookingUnavailableError extends Error{
-    constructor(message="Agency service unavailable"){
+    constructor(message="Booking service unavailable"){
         super(message);
-        this.name="AgencyUnavailableError";
+        this.name="BookingUnavailableError";
     }
 }
 
@@ -44,14 +44,14 @@ export const getBookingForPayment = async (bookingId) => {
 
 
 export const extendHold=async(bookingId)=>{
-    const { status, data } = await callBooking(`/${encodeURIComponent(bookingId)}/extend-hold/`,{meathod:"POST"});
+    const { status, data } = await callBooking(`/${encodeURIComponent(bookingId)}/extend-hold`,{method:"POST"});
     if(status==200) return { ok: true, extended: data.extended, holdExpiresAt: new Date(data.holdExpiresAt) };
     if (status === 409 || status === 404) return { ok: false, code: data?.code ?? "NOT_PAYABLE" };
     throw new BookingUnavailableError(`Unexpected extend-hold response ${status}`);
 }
 
-export const confirmBooking=async(bookingId,paymentId,amount)=>{
-    const {status,data} = await callBooking(`${encodeURIComponent(bookingId)}/confirm`,{
+export const confirmBooking=async(bookingId,{paymentId,amount})=>{
+    const {status,data} = await callBooking(`/${encodeURIComponent(bookingId)}/confirm`,{
         method:"POST",
         body:{paymentId,amount},
     });
